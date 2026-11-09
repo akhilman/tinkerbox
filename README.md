@@ -2,26 +2,18 @@
 
 Tinkerbox is a tool for managing interactive [Podman](https://podman.io/) containers intended for experiments and development.
 
-It is similar to [Toolbox](https://containertoolbx.org/) and [Distrobox](https://distrobox.it/), but does **not** share the host’s home directory or other filesystem paths by default. Containers stay isolated; persistence and host integration are controlled explicitly through profiles and CLI options.
+## What is Tinkerbox?
 
-## Development notes
+Similar to [Toolbox](https://containertoolbx.org/) and [Distrobox](https://distrobox.it/), but **does not share the host's home directory or other filesystem paths by default**. Containers stay isolated; persistence and host integration are controlled explicitly through profiles and CLI options.
 
-This branch is a full rewrite in Python. See `REWRITE.md` for design notes, planned subcommands, and open TODOs (rebase/recreate, richer list output, timezone handling, etc.).
+### Key Features
 
-The old version written as a fish script available in the [fish](https://github.com/akhilman/tinkerbox/tree/fish) branch.
-
-**Status:** Work in progress / alpha, but usable.
-
-## Features
-
-- Isolated development environments (no automatic host directory sharing)
-- Profile-based configuration (TOML/JSON) for images and containers
-- Image building from standard OCI images using profiles, no need for specially prepared images
-- Flexible mounts, volumes, devices, networks, port publishing, and file copying
-- Optional host service passthrough (X11, Wayland, DBus, PulseAudio, PipeWire, GPU)
-- Uses only standard python libraries, no external dependencies
-
-The default profiles provide a ready-to-use experience (supported distributions, persistent `/home` volume, init scripts, etc.). You can write your own profiles with completely different behaviour.
+- **Isolated development environments** - No automatic host directory sharing
+- **Profile-based configuration** (TOML/JSON) for images and containers
+- **Image building from standard OCI images** - no need for specially prepared images
+- **Flexible mounts, volumes, devices, networks, port publishing**
+- **Optional host service passthrough** - X11, Wayland, DBus, PulseAudio, PipeWire, GPU
+- **No external dependencies** - uses only standard Python libraries
 
 ## Requirements
 
@@ -31,72 +23,126 @@ The default profiles provide a ready-to-use experience (supported distributions,
 
 ## Installation
 
+Tinkerbox has **no external dependencies** - it uses only Python's standard library.
+
+### From pip/uv (recommended)
+
 ```bash
-# From the repository root (refactor-python branch)
-pip install .
-# or, for development
+# Install from PyPI (fetches from GitHub)
+pip install git+https://github.com/akhilman/tinkerbox.git
+
+# Or with uv
+uv tool install git+https://github.com/akhilman/tinkerbox.git
+```
+
+### From source (development)
+
+```bash
+# Clone the repository
+git clone https://github.com/akhilman/tinkerbox.git
+cd tinkerbox
+
+# Install in editable mode
 pip install -e .
+
+# Or with uv
+uv pip install -e .
 ```
 
 The `tinkerbox` command becomes available after installation.
 
-## Quick start
+---
 
-Using the built-in default profiles:
+## Quick Start
+
+### 1. Build an image
 
 ```bash
-# Build a default image (Debian-based by default)
 tinkerbox image build my-debian
+```
 
-# Create a container from it
+By default, builds a Debian-based image.
+
+### 2. Create a container
+
+```bash
 tinkerbox container create my-debian mybox
+```
 
-# Enter the container
+### 3. Enter the container
+
+```bash
 tinkerbox container enter mybox
+```
 
-# Or create and enter in one step
+Or create and enter in one step:
+
+```bash
 tinkerbox container create --enter my-debian mybox
 ```
 
-List resources:
+### 4. List resources
 
 ```bash
 tinkerbox image list
 tinkerbox container list
 ```
 
-## Command overview
+---
 
-```
-tinkerbox [--debug] <entity> <command> ...
-```
+## Command Reference
 
-### Image commands (`tinkerbox image` / `tinkerbox im`)
+### Image Commands (`tinkerbox image` / `tinkerbox im`)
 
 | Command | Aliases | Description |
 |---------|---------|-------------|
 | `build` | `bd` | Build an image from a profile |
-| `list` | `ls` | List images |
+| `list` | `ls` | List images with metadata |
 | `remove` | `rm` | Remove one or more images |
 | `profile` | `pr` | Manage image profiles (`list`, `cat`, `extract`) |
 
-### Container commands (`tinkerbox container` / `tinkerbox ct`)
+### Container Commands (`tinkerbox container` / `tinkerbox ct`)
 
 | Command | Aliases | Description |
 |---------|---------|-------------|
 | `create` | `cr` | Create a container from an image |
 | `enter` | `en` | Enter a container |
-| `list` | `ls` | List containers |
+| `list` | `ls` | List containers with status |
 | `remove` | `rm` | Remove one or more containers |
 | `start` | `st` | Start containers |
 | `stop` | `sp` | Stop containers |
-| `profile` | `pr` | Manage container profiles (`list`, `cat`, `extract`) |
+| `profile` | `pr` | Manage container profiles |
 
-Run any command with `--help` for full options (e.g. `tinkerbox container create --help`).
+Run `tinkerbox container create --help` for full options.
+
+---
 
 ## Profiles
 
-Configuration is driven by **profiles** (TOML or JSON files). Profiles can extend others (`extends = ["default"]`). CLI flags can also supply or override profile data.
+Configuration is driven by **profiles** (TOML or JSON files). Profiles can extend others (`extends = ["default"]`). CLI flags can also supply profile data.
+
+### Profile Locations
+
+Image profiles:
+- `~/.config/tinkerbox/image/` (or `$XDG_CONFIG_HOME/tinkerbox/image/`)
+- `/etc/tinkerbox/image/`
+
+Container profiles:
+- `~/.config/tinkerbox/container/` (or `$XDG_CONFIG_HOME/tinkerbox/container/`)
+- `/etc/tinkerbox/container/`
+
+### Profile Management
+
+```bash
+tinkerbox image profile list      # List image profiles
+tinkerbox image profile cat default  # View built-in default
+tinkerbox image profile extract <image>  # Extract profile from image
+tinkerbox container profile list      # List container profiles
+tinkerbox container profile cat default  # View built-in default
+tinkerbox container profile extract <container>  # Extract profile from container
+```
+
+---
 
 ### Image profiles
 
@@ -641,116 +687,47 @@ On create, variables from the **image** profile are merged in as well (e.g. `UID
 
 See [Variable substitution](#variable-substitution) for `@{VAR}`, `@{VAR?}`, and `@{VAR:-default}`.
 
-## Variable substitution
+---
 
-Profile fields support variable substitution using the `@{…}` syntax
-(implemented by `tinkerbox.utils.substitute` and the `variables()` /
-`substitute()` methods on image, container, and base profiles).
+## Variable Substitution
 
-Substitution is applied after a profile is flattened (all `extends` merged)
-and before the image is built or the container is created.
+Profile fields support `@{VAR}` substitution. Applied after merging extends chains.
 
 ### Syntax
 
-| Form | Meaning |
-|------|---------|
-| `@{VAR}` | Required. Raises `ValueError` if the variable is undefined. |
-| `@{VAR?}` | Optional. Expands to an empty string if undefined. |
-| `@{VAR:-default}` | Expands to `default` if the variable is undefined or empty. |
+| Form | Behavior |
+|------|----------|
+| `@{VAR}` | Required - raises `ValueError` if undefined |
+| `@{VAR?}` | Optional - expands to empty string |
+| `@{VAR:-default}` | Default value - uses "default" if undefined or empty |
 
-- Variable names must start with a letter or underscore and may contain only
-  letters, digits, and underscores (`[A-Za-z_][A-Za-z0-9_]*`).
-- Values may themselves contain `@{…}` references; they are expanded
-  recursively.
-- A variable that expands to a value that refers back to itself raises
-  `RecursionError`.
-- The separator logic used elsewhere (e.g. in mount/volume specs) treats
-  text inside `@{…}` as opaque, so colons inside substitutions are safe.
+### Available Variables
 
-### Available variables
-
-**Always available (base profile)**
-
+#### Base (always available)
 | Variable | Source |
 |----------|--------|
-| Every host environment variable (e.g. `@{HOME}`, `@{PATH}`, `@{USER}`) |
-| `TZ` | Host timezone from `timedatectl` or `/etc/localtime` (if detectable) |
+| Every host env var (e.g., `@{HOME}`, `@{PATH}`) | |
+| `TZ` | Host timezone (from `timedatectl` or `/etc/localtime`) |
 
-**Image profiles** (in addition to the base set)
-
+#### Image Profiles
 | Variable | Source |
 |----------|--------|
-| `UID` | Host user ID (`os.getuid()`) |
-| `GID` | Host group ID (`os.getgid()`) |
-| `CONTAINER_USER` | Profile `user` field, or the host username if unset |
-| `CONTAINER_HOME` | Profile `home` field, or the host home directory if unset |
-| `IMAGE_FROM` | Profile `from` field (base image), if set |
-| `IMAGE_NAME` | Profile `name` field, if set |
+| `UID` | Host user ID |
+| `GID` | Host group ID |
+| `CONTAINER_USER` | Profile `user` or host username |
+| `CONTAINER_HOME` | Profile `home` or host home |
+| `IMAGE_FROM` | Profile `from` field |
+| `IMAGE_NAME` | Profile `name` field |
 
-**Container profiles** (in addition to the base set)
-
+#### Container Profiles
 | Variable | Source |
 |----------|--------|
-| `CONTAINER_NAME` | Container name, if set |
-| `CONTAINER_IMAGE` | Image name/reference, if set |
+| `CONTAINER_NAME` | Container name |
+| `CONTAINER_IMAGE` | Image reference |
 
-When a **container** is created, the variable map is the merge of the image
-profile’s variables and the container profile’s variables
-(`{**image_vars, **container_vars}`). Consequently container creation can also
-use `UID`, `GID`, `CONTAINER_USER`, `CONTAINER_HOME`, and the other image
-variables.
+**Note:** Container creation merges image and container variables, so container profiles can use `UID`, `GID`, `CONTAINER_USER`, etc. from image profiles.
 
-### What is substituted
-
-- **Image profiles:** `from`, `name`, `user`, `home`, every `environment`
-  value, every `add` / `run` field that supports it, `entrypoint`, `cmd`.
-- **Container profiles:** `name`, `image`, every `environment` value,
-  devices, mounts, volumes, copy/exec entries, and `enter_command`.
-
-### Examples
-
-Default image profile (excerpt):
-
-```toml
-[environment]
-CONTAINER_UID  = "@{UID}"
-CONTAINER_GID  = "@{GID}"
-CONTAINER_USER = "@{CONTAINER_USER}"
-CONTAINER_HOME = "@{CONTAINER_HOME}"
-```
-
-Default container profile (excerpt):
-
-```toml
-[environment]
-HOME = "@{CONTAINER_HOME}"
-USER = "@{CONTAINER_USER}"
-TZ   = "@{TZ?}"          # empty if timezone cannot be detected
-
-[[volumes]]
-target = "/home"
-source = "@{CONTAINER_NAME}-home"
-```
-
-Custom examples:
-
-```toml
-# Optional host path with a fallback
-[[volumes]]
-source = "@{PROJECTS_DIR:-/tmp/projects}"
-target = "/work"
-
-# Nested / recursive expansion
-home = "@{HOME}" # value would be assigned to `@{CONTAINER_HOME}`
-environment = { PATH = "@{PATH}:@{CONTAINER_HOME}/.local/bin" }
-```
-
-Required variable that is missing:
-
-```toml
-# Raises ValueError: variable 'MISSING' is not defined
-source = "@{MISSING}"
-```
+---
 
 ### Image build order: grouping of `add` and `run` by user
 
@@ -778,77 +755,37 @@ This ensures files and commands that must run as root happen first, while user-o
 
 If `chmod` or `user` is not specified `ADD` and `RUN` would be run by `root`.
 
-## Common options
 
-### Building an image
+---
 
-```bash
-tinkerbox image build [OPTIONS] NAME
-```
+## Common Use Cases
 
-Useful flags:
+### Persistent Home
 
-- `--from` / `-f` – base image
-- `--pull` / `-p` – pull policy (`missing`, …)
-- `--user` / `-u`, `--home` – user settings
-- `--add` / `-a` – add files (host path)
-- `--run` / `-r` – run commands during build
-- `--env` / `-e` – environment variables
-- `--profile` / `-P` – profiles to extend
-
-### Creating a container
+The default container profile mounts a named volume `<container-name>-home` at `/home`. Recreating a container with the same name reuses the volume.
 
 ```bash
-tinkerbox container create [OPTIONS] IMAGE NAME
+tinkerbox container create my-debian webbox
+# Volume "webbox-home" mounted at /home
 ```
 
-Useful flags:
-
-- `--enter` / `-E` – enter immediately after creation
-- `--profile` / `-P` – extra profiles to extend
-- `--passthrough` / `-t` – host services: `x11`, `wayland`, `dbus`, `pulse`, `pipewire`, `gpu`, `all`
-- `--volume` / `-v` – bind mounts or named volumes
-- `--mount` / `-m` – additional filesystem mounts
-- `--publish` / `-p` – port publishing
-- `--device` / `-d` – host devices
-- `--env` / `-e` – environment variables
-- `--copy` / `-c` – copy files into the container at creation time
-- `--exec` / `-x` – run commands during creation
-- `--network` / `-n` – networking options
-- `--override` – replace (instead of merge) inherited list/set/map options
-
-Example with host directory sharing and display (still using the default profile’s home volume):
+### Web Development Box
 
 ```bash
 tinkerbox container create \
-  --passthrough x11,wayland,pulse \
+  --profile web \
+  --passthrough x11,wayland \
   --volume $HOME/projects:@{CONTAINER_HOME}/projects:rw \
-  my-debian devbox
+  my-debian webdev
 ```
 
+### Running Init Scripts
 
-## Persistent home & data (default profile)
-
-With the default container profile a named volume `<container-name>-home` is mounted at `/home`. Recreating a container with the same name reuses the volume, so your files survive.
-
-This is purely a feature of the default profile. Custom profiles can mount `/home` differently, use no volume at all, or place the home directory elsewhere.
-
-## Display, audio, D-Bus, GPU
-
-Pass host services with `--passthrough` (or configure them in a container profile):
-
-```bash
-tinkerbox container create -t x11,wayland,pulse,pipewire,dbus,gpu ...
-```
-
-## Running init / daemon scripts (default profile)
-
-The default image entrypoint runs executable `~/init` scripts for both `root` and the container user (if present). Example workflow:
+The default image entrypoint runs executable `~/init` scripts.
 
 ```bash
 # Host
-tinkerbox container create --publish 127.0.0.1:8000:8000 my-debian webdav
-tinkerbox container enter webdav
+tinkerbox container create --publish 127.0.0.1:8000:8000 --enter my-debian webdav
 
 # Inside container
 sudo apt update && sudo apt install -y chezdav
@@ -856,15 +793,79 @@ echo 'chezdav --public --no-mdns -p 8000 -P $HOME &' > ~/init
 chmod +x ~/init
 exit
 
-# Host
+# Restart the container
 tinkerbox container stop webdav
 tinkerbox container start webdav
-# → service available on localhost:8000
+
+# Host - service available on localhost:8000
+
 ```
 
-Again, this behaviour comes from the default profiles; custom profiles can omit or replace the entrypoint.
+### GPU Workstation
+
+```bash
+tinkerbox container create \
+  --profile workstation \
+  --passthrough gpu,wayland,x11 \
+  --volume /home/user/projects/:@{CONTAINER_HOME}/projects:rw \
+  my-debian gpu-box
+```
+
+---
+
+## Troubleshooting
+
+### Podman not found
+
+Tinkerbox requires Podman. Check it's installed:
+
+```bash
+podman --version
+```
+
+If not found, install it:
+- **Debian/Ubuntu**: `apt install podman`
+- **Fedora**: `dnf install podman`
+- **Arch**: `pacman -S podman`
+
+### Variable substitution errors
+
+<!-- TODO: Update error message. -->
+```
+ValueError: variable 'MISSING' is not defined
+```
+
+Ensure all `@{VAR}` references are defined. Use `@{VAR?}` or `@{VAR:-default}` for optional/defaults.
+
+### Permission errors
+
+- Check file permissions on source paths
+- Use `chown` in profiles to set correct ownership
+- Ensure Podman runs with appropriate permissions
+
+### Mount issues
+
+- Verify source paths exist on the host
+- Check Podman mount syntax
+- For bind mounts, ensure the host path is not a symlink to a directory
+
+### Timezone problems
+
+The default container profile automatically sets `TZ` environment variable. If timezone detection fails, set `TZ` in your environment or use `--env TZ=your/timezone`.
+
+---
+
+## Migration Notes
+
+There is no direct migration from the fish-script version. Containers must be recreated with Podman. The Python version provides:
+
+- Better CLI with `tinkerbox --help`
+- Profile-based configuration
+- Variable substitution
+- More flexible mount/device handling
+
+---
 
 ## License
 
 MIT License – see [LICENSE](LICENSE).
-
