@@ -300,7 +300,9 @@ def apply_passthrough(profile: ContainerProfile) -> ContainerProfile:
     if passthrough & {Passthrough.ALL, Passthrough.DBUS}:
         bus_socket = xdg_runtime_dir / "bus"
         if not bus_socket.is_socket():
-            PassthroughError(Passthrough.DBUS, f"DBus socket not exists {bus_socket}")
+            raise PassthroughError(
+                Passthrough.DBUS, f"DBus socket not exists {bus_socket}"
+            )
         pass_profile.mounts.append(
             Mount(
                 mount_type="bind",
