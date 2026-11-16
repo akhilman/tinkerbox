@@ -56,7 +56,7 @@ class Profile(ABC):
         if description := obj.pop("description", None):
             profile.description = parse_string(
                 description,
-                cls,
+                cls.kind(),
                 "description",
                 profile_source,
             )
@@ -64,7 +64,7 @@ class Profile(ABC):
         if extends := obj.pop("extends", None):
             profile.extends = parse_string_list(
                 extends,
-                cls,
+                cls.kind(),
                 "extends",
                 profile_source,
             )
@@ -164,7 +164,7 @@ class Profile(ABC):
                         raise
                     if obj:
                         if not isinstance(obj, dict):
-                            raise ProfileNotObjectError(cls=cls, source=path)
+                            raise ProfileNotObjectError(kind=cls.kind(), source=path)
                         profile = cls.from_object(obj, profile_source=path)
                         return profile
 
@@ -203,24 +203,44 @@ def list_profiles(kind: ProfileKind) -> set[str]:
 
 @dataclass
 class InvalidProfileError(TinkerboxError):
-    cls: type | None = None
+    kind: ProfileKind | None = None
     source: str | Path | None = None
 
+    def __post_init__(self):
+        parts: list[str] = ["Profile"]
+        if self.kind:
+            parts.append(str(self.kind))
 
-class ProfileNotObjectError(InvalidProfileError):
-    def __str__(self) -> str:
-        parts = []
-        if self.cls:
-            parts.append(self.cls.__name__)
-        else:
-            parts.append("Profile")
-
-        parts.append("should be an object")
+        parts.append("is invalid")
 
         if self.source is not None:
             parts.append(f"[{self.source}]")
 
+        msg = " ".join(parts)
+
+        TinkerboxError.__init__(self, msg)
+
+    def _where(self) -> str:
+        parts: list[str] = []
+
+        match self.kind:
+            case ProfileKind.CONTAINER:
+                parts.append("Container profile")
+            case ProfileKind.IMAGE:
+                parts.append("Image profile")
+            case _:
+                parts.append("Profile")
+
+        if self.source:
+            parts.append(f"[{self.source}]")
+
         return " ".join(parts)
+
+
+class ProfileNotObjectError(InvalidProfileError):
+    def __post_init__(self):
+        msg = f"{self._where()} should be an object"
+        TinkerboxError.__init__(self, msg)
 
 
 @dataclass
@@ -229,50 +249,20 @@ class InvalidFieldError(InvalidProfileError):
     field: str | None = None
     value: Any = None
 
-    def __str__(self) -> str:
-        parts: list[str] = []
-
-        # "object.field" prefix
-        prefix = ".".join(
-            filter(None, (self.cls.__name__ if self.cls else None, self.field))
-        )
-        if prefix:
-            parts.append(f"{prefix}:")
-
-        # main message
-        parts.append(self.msg)
-
-        # value
-        if self.value is not None:
-            parts.append(f"(got {self.value!r})")
-
-        # source
-        if self.source is not None:
-            parts.append(f"[{self.source}]")
-
-        return " ".join(parts)
+    def __post_init__(self):
+        field = f" field {self.field!r}" if self.field else ""
+        msg = f"{self._where()}{field}: {self.msg} (value: {self.value!r})"
+        TinkerboxError.__init__(self, msg)
 
 
 @dataclass
 class UnexpectedFieldsError(InvalidProfileError):
-    cls: type | None = None
     fields: list[str] = field(default_factory=list)
-    source: str | Path | None = None
 
-    def __str__(self) -> str:
-        parts = []
-
-        if self.cls:
-            parts.append(f"unexpected fields for {self.cls.__name__}:")
-        else:
-            parts.append("unexpected fields:")
-
-        parts.append(", ".join(f"'{f}'" for f in self.fields))
-
-        if self.source:
-            parts.append(f"[{self.source}]")
-
-        return " ".join(parts)
+    def __post_init__(self):
+        fields = ", ".join(f"{f!r}" for f in self.fields)
+        msg = f"{self._where()} unexpected fields: {fields}"
+        TinkerboxError.__init__(self, msg)
 
 
 @dataclass
@@ -280,21 +270,22 @@ class ProfileNotFoundError(TinkerboxError):
     kind: ProfileKind
     name: str
 
-    def __str__(self):
-        return f"Unable to find {self.kind!r} profile {self.name!r}"
+    def __post_init__(self):
+        msg = f"Unable to find {self.kind!r} profile {self.name!r}"
+        TinkerboxError.__init__(self, msg)
 
 
 def parse_enum[T](
     value: Any,
     factory: Callable[[Any], T],
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> T:
     if not isinstance(value, str):
         raise InvalidFieldError(
             msg="expecting a string",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -304,7 +295,7 @@ def parse_enum[T](
     except (TypeError, ValueError, KeyError) as exc:
         raise InvalidFieldError(
             msg=str(exc),
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -314,7 +305,7 @@ def parse_enum[T](
 def parse_enum_set[T](
     value: Any,
     factory: Callable[[Any], T],
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> set[T]:
@@ -323,7 +314,7 @@ def parse_enum_set[T](
     except TypeError:
         raise InvalidFieldError(
             msg="expecting a list of strings or string",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -334,14 +325,14 @@ def parse_enum_set[T](
 def parse_object_list[T](
     value: Any,
     factory: Callable[[Any], T],
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> list[T]:
     if not isinstance(value, list):
         raise InvalidFieldError(
             msg="expecting a list of dicts",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -351,7 +342,7 @@ def parse_object_list[T](
     except (TypeError, ValueError, KeyError) as exc:
         raise InvalidFieldError(
             msg=str(exc),
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -360,14 +351,14 @@ def parse_object_list[T](
 
 def parse_string(
     value: Any,
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> str:
     if not isinstance(value, str):
         raise InvalidFieldError(
             msg="expecting a string",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -377,7 +368,7 @@ def parse_string(
 
 def parse_string_list(
     value: Any,
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> list[str]:
@@ -386,7 +377,7 @@ def parse_string_list(
     except TypeError:
         raise InvalidFieldError(
             msg="expecting either a list of strings or a string",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -395,7 +386,7 @@ def parse_string_list(
 
 def parse_string_or_string_list(
     value: Any,
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> str | list[str]:
@@ -407,7 +398,7 @@ def parse_string_or_string_list(
     ):
         raise InvalidFieldError(
             msg="expecting a string or a list of strings",
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,
@@ -417,7 +408,7 @@ def parse_string_or_string_list(
 
 def parse_string_map(
     value: Any,
-    profile_cls: type,
+    profile_kind: ProfileKind,
     profile_field: str,
     profile_source: str | Path | None,
 ) -> dict[str, str]:
@@ -430,7 +421,7 @@ def parse_string_map(
     else:
         raise InvalidFieldError(
             msg='expecting a dict with string keys and values or a list of strings in "KEY=VAL" format',
-            cls=profile_cls,
+            kind=profile_kind,
             field=profile_field,
             value=value,
             source=profile_source,

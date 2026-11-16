@@ -109,130 +109,130 @@ class ContainerProfile(Profile):
         if name := obj.pop("name", None):
             profile.name = parse_string(
                 name,
-                cls,
-                "name",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="name",
+                profile_source=profile_source,
             )
 
         if image := obj.pop("image", None):
             profile.image = parse_string(
                 image,
-                cls,
-                "image",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="image",
+                profile_source=profile_source,
             )
 
         if environment := obj.pop("environment", None) or obj.pop("env", None):
             profile.environment = parse_string_map(
                 environment,
-                cls,
-                "environment",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="environment",
+                profile_source=profile_source,
             )
 
         if passthrough := obj.pop("passthrough", None):
             profile.passthrough = parse_enum_set(
                 passthrough,
                 Passthrough,
-                cls,
-                "passthrough",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="passthrough",
+                profile_source=profile_source,
             )
 
         if devices := obj.pop("devices", None):
             profile.devices = parse_object_list(
                 devices,
                 Device.from_object,
-                cls,
-                "devices",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="devices",
+                profile_source=profile_source,
             )
 
         if mounts := obj.pop("mounts", None):
             profile.mounts = parse_object_list(
                 mounts,
                 Mount.from_object,
-                cls,
-                "mounts",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="mounts",
+                profile_source=profile_source,
             )
 
         if volumes := obj.pop("volumes", None):
             profile.volumes = parse_object_list(
                 volumes,
                 Volume.from_object,
-                cls,
-                "volumes",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="volumes",
+                profile_source=profile_source,
             )
 
         if networks := obj.pop("networks", None):
             profile.networks = parse_object_list(
                 networks,
                 Network.from_object,
-                cls,
-                "networks",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="networks",
+                profile_source=profile_source,
             )
 
         if publish := obj.pop("publish", None):
             profile.publish = parse_object_list(
                 publish,
                 Publish.from_object,
-                cls,
-                "publish",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="publish",
+                profile_source=profile_source,
             )
 
         if copy := obj.pop("copy", None):
             profile.copy = parse_object_list(
                 copy,
                 Copy.from_object,
-                cls,
-                "copy",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="copy",
+                profile_source=profile_source,
             )
 
         if exec := obj.pop("exec", None):
             profile.exec = parse_object_list(
                 exec,
                 Exec.from_object,
-                cls,
-                "exec",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="exec",
+                profile_source=profile_source,
             )
 
         if pass_environment := obj.pop("pass_environment", None):
             profile.pass_environment = set(
                 parse_string_list(
                     pass_environment,
-                    cls,
-                    "pass_environment",
-                    profile_source,
+                    profile_kind=cls.kind(),
+                    profile_field="pass_environment",
+                    profile_source=profile_source,
                 )
             )
 
         if enter_command := obj.pop("enter_command", None):
             profile.enter_command = parse_string(
                 enter_command,
-                cls,
-                "enter_command",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="enter_command",
+                profile_source=profile_source,
             )
 
         if override := obj.pop("override", None):
             profile.override = parse_enum_set(
                 override,
                 ContainerOverride,
-                cls,
-                "override",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="override",
+                profile_source=profile_source,
             )
 
         if obj:
             raise UnexpectedFieldsError(
                 fields=list(obj.keys()),
-                cls=cls,
+                kind=cls.kind(),
                 source=profile_source,
             )
 

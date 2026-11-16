@@ -81,99 +81,99 @@ class ImageProfile(Profile):
         if from_image := obj.pop("from", None):
             profile.from_image = parse_string(
                 from_image,
-                cls,
-                "from_image",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="from_image",
+                profile_source=profile_source,
             )
 
         if pull := obj.pop("pull", None):
             profile.pull = parse_enum(
                 pull,
                 PullPolicy,
-                cls,
-                "pull",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="pull",
+                profile_source=profile_source,
             )
 
         if name := obj.pop("name", None):
             profile.name = parse_string(
                 name,
-                cls,
-                "name",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="name",
+                profile_source=profile_source,
             )
 
         if user := obj.pop("user", None):
             profile.user = parse_string(
                 user,
-                cls,
-                "user",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="user",
+                profile_source=profile_source,
             )
 
         if home := obj.pop("home", None):
             profile.home = parse_string(
                 home,
-                cls,
-                "home",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="home",
+                profile_source=profile_source,
             )
 
         if add := obj.pop("add", None):
             profile.add = parse_object_list(
                 add,
                 Add.from_object,
-                cls,
-                "add",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="add",
+                profile_source=profile_source,
             )
 
         if run := obj.pop("run", None):
             profile.run = parse_object_list(
                 run,
                 Run.from_object,
-                cls,
-                "run",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="run",
+                profile_source=profile_source,
             )
 
         if environment := obj.pop("environment", None) or obj.pop("env", None):
             profile.environment = parse_string_map(
                 environment,
-                cls,
-                "environment",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="environment",
+                profile_source=profile_source,
             )
 
         if entrypoint := obj.pop("entrypoint", None):
             profile.entrypoint = parse_string_or_string_list(
                 entrypoint,
-                cls,
-                "entrypoint",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="entrypoint",
+                profile_source=profile_source,
             )
 
         if cmd := obj.pop("cmd", None):
             profile.cmd = parse_string_or_string_list(
                 cmd,
-                cls,
-                "cmd",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="cmd",
+                profile_source=profile_source,
             )
 
         if override := obj.pop("override", None):
             profile.override = parse_enum_set(
                 override,
                 ImageOverride,
-                cls,
-                "override",
-                profile_source,
+                profile_kind=cls.kind(),
+                profile_field="override",
+                profile_source=profile_source,
             )
 
         if obj:
             raise UnexpectedFieldsError(
                 fields=list(obj.keys()),
-                cls=cls,
+                kind=cls.kind(),
                 source=profile_source,
             )
 
