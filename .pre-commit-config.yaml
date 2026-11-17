@@ -14,3 +14,10 @@ repos:
     hooks:
       - id: ty
         args: [--isolated]
+  - repo: local
+    hooks:
+      - id: doctest
+        name: Doctest
+        entry: uv run python -m doctest
+        language: system
+        types: [python]   
