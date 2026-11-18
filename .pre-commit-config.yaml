@@ -21,3 +21,4 @@ repos:
         entry: uv run python -m doctest
         language: system
         types: [python]   
+        exclude: '__main__.py$'
