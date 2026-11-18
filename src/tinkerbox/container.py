@@ -9,12 +9,17 @@ from pathlib import Path
 from typing import Any
 
 import tinkerbox.image
-from tinkerbox import APP_ID, TinkerboxError, subprocess
+from tinkerbox import APP_ID, TinkerboxError
 from tinkerbox.profile.container import ContainerProfile, Passthrough
 from tinkerbox.profile.device import Device, DevicePermission
 from tinkerbox.profile.exec import Exec
 from tinkerbox.profile.mount import Mount
-from tinkerbox.subprocess import CalledProcessError, run_podman
+from tinkerbox.system_shell import (
+    CalledProcessError,
+    run_capture,
+    run_podman,
+    run_podman_capture,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +85,7 @@ def create(profile: ContainerProfile) -> str:
     args.append(f"--label={APP_ID}.manager=true")
     args.append(f"--label={APP_ID}.profile={profile_json}")
 
-    container_id = subprocess.run_podman_capture("run", "-d", *args, image)
+    container_id = run_podman_capture("run", "-d", *args, image)
     container_id = container_id.strip()
 
     try:
@@ -101,7 +106,7 @@ def create(profile: ContainerProfile) -> str:
                 logger.info(f"Copying: {cp.source} -> {cp.destination}")
 
             try:
-                subprocess.run_podman("container", "cp", source, destination)
+                run_podman("container", "cp", source, destination)
             except CalledProcessError:
                 if cp.ignore_failure:
                     logger.warning(
@@ -132,7 +137,7 @@ def create(profile: ContainerProfile) -> str:
             logger.info("%s: %s", msg, shlex.join(command))
 
             try:
-                subprocess.run_podman(
+                run_podman(
                     "container",
                     "exec",
                     *args,
@@ -179,33 +184,33 @@ def enter(container: str, command: str | None = None, user: str | None = None):
         args.append(f"--env={env}")
 
     start(container)
-    subprocess.run_podman("container", "exec", "-it", *args, container, *cmd_args)
+    run_podman("container", "exec", "-it", *args, container, *cmd_args)
 
 
 def start(containers: str | list[str]):
     if isinstance(containers, str):
         containers = [containers]
     logger.debug(f"Stating container: {' '.join(containers)}")
-    subprocess.run_podman_capture("container", "start", *containers)
+    run_podman_capture("container", "start", *containers)
 
 
 def stop(containers: str | list[str]):
     if isinstance(containers, str):
         containers = [containers]
     logger.debug(f"Stopping containers: {' '.join(containers)}")
-    subprocess.run_podman_capture("container", "stop", *containers)
+    run_podman_capture("container", "stop", *containers)
 
 
 def remove(containers: str | list[str]):
     if isinstance(containers, str):
         containers = [containers]
     logger.debug(f"Removing containers: {' '.join(containers)}")
-    subprocess.run_podman_capture("container", "rm", *containers)
+    run_podman_capture("container", "rm", *containers)
 
 
 def is_exists(container: str) -> bool:
     try:
-        subprocess.run_podman("container", "exists", container)
+        run_podman("container", "exists", container)
     except CalledProcessError:
         return False
 
@@ -214,7 +219,7 @@ def is_exists(container: str) -> bool:
 
 def is_running(container: str) -> bool:
     try:
-        output = subprocess.run_podman_capture(
+        output = run_podman_capture(
             "container",
             "inspect",
             "--format='{{.State.Running}}'",
@@ -230,7 +235,7 @@ def is_running(container: str) -> bool:
 
 def is_paused(container: str) -> bool:
     try:
-        output = subprocess.run_podman_capture(
+        output = run_podman_capture(
             "podman",
             "container",
             "inspect",
@@ -268,7 +273,7 @@ def apply_passthrough(profile: ContainerProfile) -> ContainerProfile:
         )
 
     if passthrough & {Passthrough.ALL, Passthrough.PIPEWIRE}:
-        pw_cli_output = subprocess.run_capture("pw-cli", "ls")
+        pw_cli_output = run_capture("pw-cli", "ls")
         match = re.search(
             r'PipeWire:Interface:Core.*?core\.name\s*=\s*"([^"]+)"',
             pw_cli_output,
@@ -378,7 +383,7 @@ def apply_passthrough(profile: ContainerProfile) -> ContainerProfile:
 
 def extract_profile(container: str) -> ContainerProfile:
     try:
-        profile_json = subprocess.run_podman_capture(
+        profile_json = run_podman_capture(
             "container",
             "inspect",
             f'--format={{{{index .Config.Labels "{APP_ID}.profile"}}}}',
@@ -405,7 +410,7 @@ def extract_profile(container: str) -> ContainerProfile:
 def list_containers(calculate_size: bool = False) -> list[dict[str, Any]]:
     args = ["--size"] if calculate_size else []
     images = json.loads(
-        subprocess.run_podman_capture(
+        run_podman_capture(
             "container",
             "ls",
             "--all",

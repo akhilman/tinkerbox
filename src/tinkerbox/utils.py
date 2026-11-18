@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from tinkerbox.subprocess import DependencyError, run_capture
+from tinkerbox.system_shell import DependencyError, run_capture
 
 
 def normalize_string_list(value: Any) -> list[str]:

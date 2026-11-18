@@ -14,11 +14,15 @@ from typing import Any, TextIO
 
 import tinkerbox
 import tinkerbox.builtin
-from tinkerbox import APP_ID, TinkerboxError, subprocess
+from tinkerbox import APP_ID, TinkerboxError
 from tinkerbox.profile.add import Add, AddBuiltin, AddFile, AddText, AddUrl
 from tinkerbox.profile.image import ImageProfile
 from tinkerbox.profile.run import Run
-from tinkerbox.subprocess import CalledProcessError
+from tinkerbox.system_shell import (
+    CalledProcessError,
+    run_podman,
+    run_podman_capture,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +116,7 @@ def build_image(profile: ImageProfile, keep_tmp=False) -> str:
         if profile.pull:
             args.append(f"--pull={profile.pull}")
 
-        output = subprocess.run_podman_capture(
+        output = run_podman_capture(
             "build",
             *args,
             str(temp_dir),
@@ -121,7 +125,7 @@ def build_image(profile: ImageProfile, keep_tmp=False) -> str:
         image_id = output.rstrip().split("\n")[-1]
 
         if profile.name:
-            subprocess.run_podman("image", "tag", image_id, profile.name)
+            run_podman("image", "tag", image_id, profile.name)
 
         return image_id
 
@@ -244,7 +248,7 @@ def copy_file(path: Path, temp_dir: Path) -> Path:
 
 def is_exists(image: str) -> bool:
     try:
-        subprocess.run_podman_capture("image", "exists", image)
+        run_podman_capture("image", "exists", image)
     except CalledProcessError:
         return False
 
@@ -253,7 +257,7 @@ def is_exists(image: str) -> bool:
 
 def extract_profile(image: str) -> ImageProfile:
     try:
-        profile_json = subprocess.run_podman_capture(
+        profile_json = run_podman_capture(
             "image",
             "inspect",
             f'--format={{{{index .Config.Labels "{APP_ID}.profile"}}}}',
@@ -280,7 +284,7 @@ def extract_profile(image: str) -> ImageProfile:
 
 def extract_user_and_group(image: str) -> tuple[str, str]:
     try:
-        user_group = subprocess.run_podman_capture(
+        user_group = run_podman_capture(
             "inspect",
             "--format={{.Config.User}}",
             image,
@@ -309,7 +313,7 @@ def list_image_names() -> Iterator[str]:
 
 def list_images() -> list[dict[str, Any]]:
     images = json.loads(
-        subprocess.run_podman_capture(
+        run_podman_capture(
             "image",
             "ls",
             "--sort=repository",
@@ -323,7 +327,7 @@ def list_images() -> list[dict[str, Any]]:
 def remove_images(images: Iterable[str]):
     image_list = list(images)
     logger.info("Removing images: %s", ", ".join(image_list))
-    subprocess.run_podman("image", "rm", *image_list)
+    run_podman("image", "rm", *image_list)
 
 
 class ImageNotFoundError(TinkerboxError):
