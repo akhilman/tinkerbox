@@ -1,5 +1,9 @@
 # .pre-commit-config.yaml
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
   - repo: https://github.com/astral-sh/ruff-pre-commit
     # Ruff version.
     rev: v0.17.4
@@ -20,5 +24,5 @@ repos:
         name: Doctest
         entry: uv run python -m doctest
         language: system
-        types: [python]   
+        types: [python]
         exclude: '__main__.py$'
