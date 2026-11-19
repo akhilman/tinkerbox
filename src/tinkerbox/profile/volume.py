@@ -69,7 +69,7 @@ class Volume:
         if self.source:
             obj["source"] = self.source
         if self.options:
-            obj["options"] = list(self.options)
+            obj["options"] = sorted(self.options)
 
         return obj
 
@@ -80,7 +80,7 @@ class Volume:
         if self.source:
             arg = f"{self.source}:{arg}"
         if self.options:
-            opts_str = ",".join(self.options)
+            opts_str = ",".join(sorted(self.options))
             arg = f"{arg}:{opts_str}"
 
         return arg

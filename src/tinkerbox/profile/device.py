@@ -83,7 +83,7 @@ class Device:
         if self.container_device:
             obj["container_device"] = self.container_device
         if self.permissions:
-            obj["permissions"] = list(map(str, self.permissions))
+            obj["permissions"] = sorted(map(str, self.permissions))
 
         return obj
 

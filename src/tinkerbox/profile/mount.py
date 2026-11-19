@@ -69,8 +69,8 @@ class Mount:
         """Convert to Podman --mount format: type=TYPE,TYPE-SPECIFIC-OPTION[,...]"""
 
         arg = f"type={self.mount_type}"
-        for key, val in self.options.items():
-            # TODO: agent - `True` handling is changed, update docstring.
+        # TODO: agent - `True` handling is changed, update docstring.
+        for key, val in sorted(self.options.items()):
             if val is True:
                 arg += f",{key}"
             if val:
