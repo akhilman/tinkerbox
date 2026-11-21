@@ -3,9 +3,8 @@ import logging
 import sys
 
 from tinkerbox import APP_NAME, TinkerboxError
+from tinkerbox.cli import container, image
 from tinkerbox.system_shell import CalledProcessError
-
-from . import container, image
 
 
 def main():

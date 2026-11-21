@@ -5,10 +5,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from tinkerbox.alias_enum import AliasEnum
-from tinkerbox.profile.run import Run
-from tinkerbox.utils import substitute
-
-from . import (
+from tinkerbox.profile import (
     Profile,
     ProfileKind,
     UnexpectedFieldsError,
@@ -19,7 +16,9 @@ from . import (
     parse_string_map,
     parse_string_or_string_list,
 )
-from .add import Add
+from tinkerbox.profile.add import Add
+from tinkerbox.profile.run import Run
+from tinkerbox.utils import substitute
 
 
 class ImageOverride(AliasEnum):

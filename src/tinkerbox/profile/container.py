@@ -3,9 +3,7 @@ from pathlib import Path
 from typing import Any, Self
 
 from tinkerbox.alias_enum import AliasEnum
-from tinkerbox.utils import substitute
-
-from . import (
+from tinkerbox.profile import (
     Profile,
     ProfileKind,
     UnexpectedFieldsError,
@@ -15,13 +13,14 @@ from . import (
     parse_string_list,
     parse_string_map,
 )
-from .copy import Copy
-from .device import Device
-from .exec import Exec
-from .mount import Mount
-from .network import Network
-from .publish import Publish
-from .volume import Volume
+from tinkerbox.profile.copy import Copy
+from tinkerbox.profile.device import Device
+from tinkerbox.profile.exec import Exec
+from tinkerbox.profile.mount import Mount
+from tinkerbox.profile.network import Network
+from tinkerbox.profile.publish import Publish
+from tinkerbox.profile.volume import Volume
+from tinkerbox.utils import substitute
 
 
 class ContainerOverride(AliasEnum):
