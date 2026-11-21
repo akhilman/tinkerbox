@@ -51,8 +51,6 @@ def cat_profile(args: argparse.Namespace):
             profile = ContainerProfile.load(name)
         case ProfileKind.IMAGE:
             profile = ImageProfile.load(name)
-        case _:
-            raise ValueError(f"unexpected profile kind: {kind}")
 
     if args.flatten:
         profile = profile.flatten()
@@ -68,7 +66,5 @@ def extract_profile(args: argparse.Namespace):
             profile = tinkerbox.container.extract_profile(source)
         case ProfileKind.IMAGE:
             profile = tinkerbox.image.extract_profile(source)
-        case _:
-            raise ValueError(f"unexpected profile kind: {kind}")
     sys.stdout.write(json.dumps(profile.to_object(fill_unset=True), indent=2))
     sys.stdout.write("\n")
