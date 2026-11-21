@@ -183,7 +183,6 @@ def enter(container: str, command: str | None = None, user: str | None = None):
     for env in profile.pass_environment:
         args.append(f"--env={env}")
 
-    start(container)
     run_podman("container", "exec", "-it", *args, container, *cmd_args)
 
 

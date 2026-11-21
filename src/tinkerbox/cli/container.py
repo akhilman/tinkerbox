@@ -249,6 +249,8 @@ def add_enter_args(parser: argparse.ArgumentParser):
 
 
 def enter_container(args: argparse.Namespace):
+    # Start the container if it's not running before entering
+    tinkerbox.container.start(args.container)
     tinkerbox.container.enter(args.container, command=args.command, user=args.user)
 
 
