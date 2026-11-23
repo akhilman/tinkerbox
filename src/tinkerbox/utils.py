@@ -1,10 +1,13 @@
 import itertools
+import logging
 import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from tinkerbox.system_shell import DependencyError, run_capture
+
+logger = logging.getLogger(__name__)
 
 
 def normalize_string_list(value: Any) -> list[str]:
@@ -109,10 +112,14 @@ def timezone() -> str | None:
     else:
         return timezone
 
-    zone_file = Path("/etc/localtime")
-    if zone_file.is_symlink():
-        timezone = zone_file.resolve().relative_to("/usr/share/zoneinfo")
-        timezone = str(timezone)
-        return timezone
+    try:
+        zone_file = Path("/etc/localtime")
+        if zone_file.is_symlink():
+            timezone = zone_file.resolve().relative_to("/usr/share/zoneinfo")
+            timezone = str(timezone)
+            return timezone
+    except (OSError, RuntimeError, ValueError) as exc:
+        logger.warning("Can not determine timezone form `/etc/localtime`: %s", exc)
 
+    logger.warning("Unable to detect the host's timezone")
     return None
