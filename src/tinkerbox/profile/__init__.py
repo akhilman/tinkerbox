@@ -123,6 +123,8 @@ class Profile(ABC):
         if other.description is not None:
             merged.description = other.description
 
+        merged.extends = [*self.extends, *other.extends]
+
         return merged
 
     def variables(self) -> dict[str, str]:
