@@ -392,11 +392,8 @@ def parse_string_or_string_list(
     profile_field: str,
     profile_source: str | Path | None,
 ) -> str | list[str]:
-    if not isinstance(value, list) or not (
-        all(isinstance(x, str) for x in value)
-        or all(
-            isinstance(x, list) and all(isinstance(y, str) for y in x) for x in value
-        )
+    if not isinstance(value, str) and not (
+        isinstance(value, list) and all(isinstance(x, str) for x in value)
     ):
         raise InvalidFieldError(
             msg="expecting a string or a list of strings",
