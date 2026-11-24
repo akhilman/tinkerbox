@@ -1,5 +1,4 @@
 import importlib.resources
-import itertools
 import json
 import logging
 import os
@@ -56,42 +55,37 @@ def build_image(profile: ImageProfile, keep_tmp=False) -> str:
 
             per_user_add: defaultdict[str, list[Add]] = defaultdict(list)
             per_user_run: defaultdict[str, list[Run]] = defaultdict(list)
-
+            user_id_to_name = {
+                "0": "root",
+                str(uid): profile.user,
+            }
             for add in profile.add:
-                per_user_add[add.chown or "root"].append(add)
+                user = user_id_to_name.get(add.chown, add.chown or "root")
+                per_user_add[user].append(add)
             for run in profile.run:
-                per_user_run[run.user or "root"].append(run)
+                user = user_id_to_name.get(run.user, run.user or "root")
+                per_user_run[user].append(run)
 
-            f.write("USER root\n")
-            for add in itertools.chain(
-                per_user_add.get("root", []), per_user_add.get("0", [])
-            ):
-                write_add(add, f, temp_dir)
-            for run in itertools.chain(
-                per_user_run.get("root", []), per_user_run.get("0", [])
-            ):
-                write_run(run, f)
+            # Collect all unique users that need processing
+            set_of_users = (
+                {profile.user} | set(per_user_add.keys()) | set(per_user_run.keys())
+            )
 
-            for user in {*per_user_run.keys(), *per_user_add.keys()}:
-                if user in ("root", "0", profile.user, str(uid)):
-                    continue
+            # Define execution order: root (0), then other users in sorted order, then final container user
+            ordered_users = (
+                ["root"]
+                + sorted(set_of_users - {"root", profile.user})
+                + [profile.user]
+            )
+
+            for user in ordered_users:
                 f.write(f"USER {user}\n")
+                if user == profile.user:
+                    f.write(f"WORKDIR {profile.home}\n")
                 for add in per_user_add.get(user, []):
                     write_add(add, f, temp_dir)
                 for run in per_user_run.get(user, []):
                     write_run(run, f)
-
-            f.write(f"USER {profile.user}:{profile.user}\n")
-            f.write(f"WORKDIR {profile.home}\n")
-
-            for add in profile.add:
-                if add.chown in (profile.user, str(uid)):
-                    write_add(add, f, temp_dir)
-
-            for run in itertools.chain(
-                per_user_run.get(profile.user, []), per_user_run.get(str(uid), [])
-            ):
-                write_run(run, f)
 
             if profile.entrypoint:
                 f.write("ENTRYPOINT ")
