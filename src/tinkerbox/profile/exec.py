@@ -39,7 +39,7 @@ class Exec:
             raise TypeError("exec's `user` field should be a string or nil")
 
         work_dir = obj.pop("mount", None)
-        if not isinstance(user, str | None):
+        if not isinstance(work_dir, str | None):
             raise TypeError("exec's `work_dir` field should be a string or nil")
 
         ignore_failure = obj.pop("ignore_failure", None)
