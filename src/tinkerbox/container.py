@@ -10,6 +10,7 @@ from typing import Any
 
 import tinkerbox.image
 from tinkerbox import APP_ID, TinkerboxError
+from tinkerbox.profile import ProfileKind, ProfileParsingError
 from tinkerbox.profile.container import ContainerProfile, Passthrough
 from tinkerbox.profile.device import Device, DevicePermission
 from tinkerbox.profile.exec import Exec
@@ -398,7 +399,15 @@ def extract_profile(container: str) -> ContainerProfile:
     if not profile_json:
         raise NonNativeContainerError(container)
 
-    obj = json.loads(profile_json)
+    try:
+        obj = json.loads(profile_json)
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise ProfileParsingError(
+            kind=ProfileKind.CONTAINER,
+            source=f"container:{container}",
+            msg=str(exc),
+        ) from exc
+
     if not isinstance(obj, dict):
         raise NonNativeContainerError(container)
 
@@ -410,18 +419,20 @@ def extract_profile(container: str) -> ContainerProfile:
 
 def list_containers(calculate_size: bool = False) -> list[dict[str, Any]]:
     args = ["--size"] if calculate_size else []
-    images = json.loads(
-        run_podman_capture(
-            "container",
-            "ls",
-            "--all",
-            "--sort=names",
-            f"--filter=label={APP_ID}.manager=true",
-            "--format=json",
-            *args,
-        )
+    output = run_podman_capture(
+        "container",
+        "ls",
+        "--all",
+        "--sort=names",
+        f"--filter=label={APP_ID}.manager=true",
+        "--format=json",
+        *args,
     )
-    return images
+    try:
+        containers = json.loads(output)
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise TinkerboxError(f"Failed to parse podman's JSON output: {exc}") from exc
+    return containers
 
 
 def list_container_names() -> Iterator[str]:

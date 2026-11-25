@@ -15,6 +15,7 @@ from typing import Any, TextIO
 import tinkerbox
 import tinkerbox.builtin
 from tinkerbox import APP_ID, TinkerboxError
+from tinkerbox.profile import ProfileKind, ProfileParsingError
 from tinkerbox.profile.add import Add, AddBuiltin, AddFile, AddText, AddUrl
 from tinkerbox.profile.image import ImageProfile
 from tinkerbox.profile.run import Run
@@ -271,7 +272,14 @@ def extract_profile(image: str) -> ImageProfile:
     if not profile_json:
         raise NonNativeImageError(image)
 
-    obj = json.loads(profile_json)
+    try:
+        obj = json.loads(profile_json)
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise ProfileParsingError(
+            kind=ProfileKind.IMAGE,
+            source=f"image:{image}",
+            msg=str(exc),
+        ) from exc
 
     if not isinstance(obj, dict):
         raise NonNativeImageError(image)
@@ -312,15 +320,17 @@ def list_image_names() -> Iterator[str]:
 
 
 def list_images() -> list[dict[str, Any]]:
-    images = json.loads(
-        run_podman_capture(
-            "image",
-            "ls",
-            "--sort=repository",
-            f"--filter=label={APP_ID}.manager=true",
-            "--format=json",
-        )
+    output = run_podman_capture(
+        "image",
+        "ls",
+        "--sort=repository",
+        f"--filter=label={APP_ID}.manager=true",
+        "--format=json",
     )
+    try:
+        images = json.loads(output)
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise TinkerboxError(f"Failed to parse podman's JSON output: {exc}") from exc
     return images
 
 

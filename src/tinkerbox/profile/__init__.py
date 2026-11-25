@@ -161,6 +161,16 @@ class Profile(ABC):
                         if suffix == "toml":
                             with path.open("br") as f:
                                 obj = tomllib.load(f)
+                    except (
+                        json.JSONDecodeError,
+                        tomllib.TOMLDecodeError,
+                        ValueError,
+                    ) as exc:
+                        raise ProfileParsingError(
+                            kind=cls.kind(),
+                            source=path,
+                            msg=str(exc),
+                        ) from exc
                     except Exception as exc:
                         exc.add_note(f"Profile source: {path}")
                         raise
@@ -227,11 +237,11 @@ class InvalidProfileError(TinkerboxError):
 
         match self.kind:
             case ProfileKind.CONTAINER:
-                parts.append("Container profile")
+                parts.append("container profile")
             case ProfileKind.IMAGE:
-                parts.append("Image profile")
+                parts.append("image profile")
             case _:
-                parts.append("Profile")
+                parts.append("profile")
 
         if self.source:
             parts.append(f"[{self.source}]")
@@ -239,9 +249,18 @@ class InvalidProfileError(TinkerboxError):
         return " ".join(parts)
 
 
+@dataclass
+class ProfileParsingError(InvalidProfileError):
+    msg: str = field(kw_only=True)
+
+    def __post__init__(self):
+        msg = f"Failed to decode {self._where()}: {self.msg}"
+        TinkerboxError.__init__(self, msg)
+
+
 class ProfileNotObjectError(InvalidProfileError):
     def __post_init__(self):
-        msg = f"{self._where()} should be an object"
+        msg = f"{self._where().capitalize()} should be an object"
         TinkerboxError.__init__(self, msg)
 
 
@@ -253,7 +272,7 @@ class InvalidFieldError(InvalidProfileError):
 
     def __post_init__(self):
         field = f" field {self.field!r}" if self.field else ""
-        msg = f"{self._where()}{field}: {self.msg} (value: {self.value!r})"
+        msg = f"{self._where().capitalize()}{field}: {self.msg} (value: {self.value!r})"
         TinkerboxError.__init__(self, msg)
 
 
@@ -263,7 +282,7 @@ class UnexpectedFieldsError(InvalidProfileError):
 
     def __post_init__(self):
         fields = ", ".join(f"{f!r}" for f in self.fields)
-        msg = f"{self._where()} unexpected fields: {fields}"
+        msg = f"{self._where().capitalize()} unexpected fields: {fields}"
         TinkerboxError.__init__(self, msg)
 
 

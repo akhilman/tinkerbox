@@ -7,6 +7,7 @@ import tinkerbox.cli.profile
 import tinkerbox.image
 from tinkerbox import APP_ID
 from tinkerbox.cli import formatting
+from tinkerbox.profile import ProfileKind, ProfileParsingError
 from tinkerbox.profile.image import ImageOverride, ImageProfile, PullPolicy
 from tinkerbox.utils import normalize_string_list
 
@@ -132,8 +133,16 @@ def list_images(args: argparse.Namespace):
             name = formatting.name_or_id(image, max_id_length=12)
             from_image = "-"
             if profile := image.get("Labels", {}).get(f"{APP_ID}.profile"):
+                try:
+                    profile_obj = json.loads(profile)
+                except (json.JSONDecodeError, ValueError) as exc:
+                    raise ProfileParsingError(
+                        kind=ProfileKind.IMAGE,
+                        source=f"image:{name}",
+                        msg=str(exc),
+                    ) from exc
                 profile = ImageProfile.from_object(
-                    json.loads(profile),
+                    profile_obj,
                     profile_source=f"image:{name}",
                 )
                 if profile.from_image:
