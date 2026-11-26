@@ -156,7 +156,8 @@ def create(profile: ContainerProfile) -> str:
 
         if name := profile.name:
             run_podman("container", "rename", container_id, name)
-    except:
+    except Exception as exc:
+        logger.warning("Cleanup triggered due to exception: %s", str(exc))
         stop(container_id)
         remove(container_id)
         raise
