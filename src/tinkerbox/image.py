@@ -303,9 +303,13 @@ def extract_user_and_group(image: str) -> tuple[str, str]:
         raise
 
     assert user_group
-    assert ":" in user_group
-
-    user, group = user_group.rsplit(":", 1)
+    try:
+        user, group = user_group.rsplit(":", 1)
+    except ValueError as exc:
+        logger.error("Failed to split user and group string %s: %s", user_group, exc)
+        raise TinkerboxError(
+            f"Image `{image}` has malformed `.Config.User` value"
+        ) from exc
     return (user, group)
 
 
