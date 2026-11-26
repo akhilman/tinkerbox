@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from enum import StrEnum
 from typing import Self
 
@@ -12,7 +12,7 @@ class AliasEnum(StrEnum):
         return cls.aliases().get(value)
 
     @classmethod
-    def aliases(cls) -> dict[str, Self]:
+    def aliases(cls) -> Mapping[str, Self]:
         return {}
 
     @classmethod
