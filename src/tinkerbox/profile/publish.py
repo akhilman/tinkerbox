@@ -94,7 +94,7 @@ class Publish:
                 protocol = Protocol(protocol.lower())
             except Exception as exc:
                 raise ValueError(
-                    "invalid `protocol` field fo the publish object"
+                    "invalid `protocol` field of the publish object"
                 ) from exc
 
         if obj:
