@@ -237,12 +237,24 @@ def copy_file(path: Path, temp_dir: Path) -> Path:
         / f"{base_name}.{sha1(str(path.absolute()).encode('utf-8')).hexdigest()}/{base_name}"
     )
     temp_path.parent.mkdir(exist_ok=True)
-    if path.is_dir():
-        logger.debug("Copying `%s` directory to `%s`", path, temp_path)
-        shutil.copytree(path, temp_path, symlinks=True, ignore_dangling_symlinks=True)
-    else:
-        logger.debug("Copying `%s` file to `%s`", path, temp_path)
-        shutil.copy(path, temp_path, follow_symlinks=True)
+
+    try:
+        if path.is_dir():
+            logger.debug("Copying `%s` directory to `%s`", path, temp_path)
+            shutil.copytree(
+                path, temp_path, symlinks=True, ignore_dangling_symlinks=True
+            )
+        else:
+            logger.debug("Copying `%s` file to `%s`", path, temp_path)
+            shutil.copy(path, temp_path, follow_symlinks=True)
+    except (
+        FileNotFoundError,
+        PermissionError,
+        NotADirectoryError,
+        EOFError,
+        OSError,
+    ) as exc:
+        raise FileCopyError(file=path, msg=str(exc)) from exc
 
     return temp_path.relative_to(temp_dir)
 
@@ -354,3 +366,9 @@ class NonNativeImageError(TinkerboxError):
     def __init__(self, image: str):
         super().__init__(f"Image {image!r} is not tinkerbox image")
         self.image = image
+
+
+class FileCopyError(TinkerboxError):
+    def __init__(self, file: Path, msg: str):
+        super().__init__(f"Failed to copy `{file}`: {msg}")
+        self.file = file
