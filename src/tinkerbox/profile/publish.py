@@ -180,7 +180,10 @@ def normalize_port(port: Any) -> int | PortRange:
         if "-" in port:
             port = PortRange.from_string(port)
         else:
-            port = int(port)
+            try:
+                port = int(port)
+            except ValueError as exc:
+                raise ValueError(f"invalid port value: {port}") from exc
     elif isinstance(port, dict):
         port = PortRange.from_object(port)
     else:
