@@ -42,7 +42,7 @@ class Profile(ABC):
     @staticmethod
     @abstractmethod
     def kind() -> ProfileKind:
-        raise NotImplementedError
+        pass
 
     @classmethod
     def from_object(
@@ -140,8 +140,6 @@ class Profile(ABC):
         """
         Substitutes `@{VAR}` in fields.
         """
-        _ = variables
-        raise NotImplementedError
 
     @classmethod
     def load(cls, name: str) -> Self:

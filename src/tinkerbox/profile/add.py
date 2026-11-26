@@ -37,13 +37,11 @@ class Add(ABC):
 
     @abstractmethod
     def to_object(self, fill_unset=False) -> dict[str, str | list[str] | bool | None]:
-        _ = fill_unset
-        raise NotImplementedError
+        pass
 
     @abstractmethod
     def substitute(self, variables: dict[str, str]) -> Self:
-        _ = variables
-        raise NotImplementedError
+        pass
 
 
 @dataclass
