@@ -30,7 +30,7 @@ class Mount:
             raise TypeError("mount's `type` field should be a string")
 
         # TODO: agent - `True` and `None` handling is changed, update docstring.
-        options = {k: v for k, v in obj.items() if v}
+        options = {k: v for k, v in obj.items() if v is not None}
         if not all(
             isinstance(k, str) and isinstance(v, str | bool | None)
             for k, v in options.items()
@@ -73,8 +73,11 @@ class Mount:
         for key, val in sorted(self.options.items()):
             if val is True:
                 arg += f",{key}"
-            if val:
+            elif val is False:
+                arg += f",{key}=false"
+            elif isinstance(val, str):
                 arg += f",{key}={val}"
+            # `None` values are omitted.
 
         return arg
 
