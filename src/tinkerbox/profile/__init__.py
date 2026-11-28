@@ -108,6 +108,8 @@ class Profile(ABC):
             visited_names.add(name)
             visited_sources.add(source)
 
+            # Each call to load() creates a new independent instance
+            # of profile, so we can safely mutate it without aliasing.
             stack.extend(base.extends)
             base.extends = []
             flat = base.merge(flat)
