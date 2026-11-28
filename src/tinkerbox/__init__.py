@@ -20,7 +20,11 @@ def config_paths() -> Iterator[Path]:
     else:
         config_home = Path.home() / ".config"
 
+    seen = set()
     for dir in (config_home, Path("/etc")):
+        if dir in seen:
+            continue
+        seen.add(dir)
         dir = dir / APP_NAME
         if dir.is_dir():
             yield dir
