@@ -9,20 +9,20 @@ from tinkerbox import TinkerboxError
 logger = logging.getLogger(__name__)
 
 
-def run_podman(*args: str) -> int:
-    return run("podman", *args)
+def run_podman(*args: str):
+    run("podman", *args)
 
 
 def run_podman_capture(*args: str, echo_output: bool = False) -> str:
     return run_capture("podman", *args, echo_output=echo_output)
 
 
-def run(cmd: str, *args: str) -> int:
+def run(cmd: str, *args: str):
     command = [cmd, *args]
     logger.debug("$ %s", shlex.join(command))
 
     try:
-        result = subprocess.run(
+        subprocess.run(
             command,
             text=True,
             check=True,
@@ -34,8 +34,6 @@ def run(cmd: str, *args: str) -> int:
             exc.returncode,
             command,
         )
-
-    return result.returncode
 
 
 def run_capture(cmd: str, *args: str, echo_output: bool = False) -> str:
