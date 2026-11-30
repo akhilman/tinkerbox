@@ -118,6 +118,7 @@ def build_image(profile: ImageProfile, keep_tmp=False) -> str:
             args.append(f"--pull={profile.pull}")
 
         output = run_podman_capture(
+            "image",
             "build",
             *args,
             str(temp_dir),
