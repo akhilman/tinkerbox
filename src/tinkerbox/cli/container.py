@@ -86,7 +86,7 @@ def add_create_args(parser: argparse.ArgumentParser):
         action="store_true",
         help="enter to the newly created container",
     )
-    parser.add_argument("--profile", "-P", nargs="*", help="profile to use")
+    parser.add_argument("--profile", "-P", action="append", help="profile to use")
     parser.add_argument("image", help="image name")
     parser.add_argument("name", help="container name")
 

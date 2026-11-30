@@ -44,7 +44,7 @@ def setup_argparse(parser: argparse.ArgumentParser):
 
 def add_build_args(parser: argparse.ArgumentParser):
     parser.add_argument("--keep-tmp", action="store_true", help="keep temporary files")
-    parser.add_argument("--profile", "-P", nargs="*", help="profile to use")
+    parser.add_argument("--profile", "-P", action="append", help="profile to use")
     parser.add_argument("name", help="image name")
     add_image_profile_args(parser)
 
