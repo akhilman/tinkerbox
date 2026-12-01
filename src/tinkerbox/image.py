@@ -303,9 +303,9 @@ def extract_profile(image: str) -> ImageProfile:
     )
 
 
-def extract_user_and_group(image: str) -> tuple[str, str]:
+def extract_user(image: str) -> str:
     try:
-        user_group = run_podman_capture(
+        user = run_podman_capture(
             "inspect",
             "--format={{.Config.User}}",
             image,
@@ -315,15 +315,9 @@ def extract_user_and_group(image: str) -> tuple[str, str]:
             raise ImageNotFoundError(image) from exc
         raise
 
-    assert user_group
-    try:
-        user, group = user_group.rsplit(":", 1)
-    except ValueError as exc:
-        logger.error("Failed to split user and group string %s: %s", user_group, exc)
-        raise TinkerboxError(
-            f"Image `{image}` has malformed `.Config.User` value"
-        ) from exc
-    return (user, group)
+    assert user
+
+    return user
 
 
 def list_image_names() -> Iterator[str]:

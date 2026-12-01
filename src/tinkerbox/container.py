@@ -54,8 +54,8 @@ def create(profile: ContainerProfile) -> str:
     if profile.name:
         args.append(f"--hostname={profile.name}")
 
-    user, group = tinkerbox.image.extract_user_and_group(image)
-    args.append(f"--user={user}:{group}")
+    user = tinkerbox.image.extract_user(image)
+    args.append(f"--user={user}")
 
     # Keep user and group ids.
     args.append("--userns=keep-id")
