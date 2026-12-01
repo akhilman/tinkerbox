@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from tinkerbox.system_shell import DependencyError, run_capture
+from tinkerbox.system_shell import CalledProcessError, DependencyError, run_capture
 
 logger = logging.getLogger(__name__)
 
@@ -107,8 +107,8 @@ def timezone() -> str | None:
         timezone = run_capture(
             "timedatectl", "show", "--property=Timezone", "--value"
         ).strip()
-    except DependencyError:
-        pass
+    except (DependencyError, CalledProcessError) as exc:
+        logger.warning("Failed to get timezone from timedatectl: %s", exc)
     else:
         return timezone
 
