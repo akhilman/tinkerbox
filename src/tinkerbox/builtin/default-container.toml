@@ -7,9 +7,7 @@ pass_environment = [
   "DISPLAY",
   "KITTY_WINDOW_ID",
   "KITTY_PUBLIC_KEY",
-  "XDG_DATA_DIRS",
   "XDG_SESSION_DESKTOP",
-  "XDG_RUNTIME_DIR",
   "XDG_SESSION_TYPE",
   "XDG_CURRENT_DESKTOP",
   "XDG_SESSION_CLASS",
@@ -21,6 +19,7 @@ pass_environment = [
 CONTAINER_MANAGER = "tinkerbox"
 HOME = "@{CONTAINER_HOME}"
 USER = "@{CONTAINER_USER}"
+XDG_RUNTIME_DIR = "@{XDG_RUNTIME_DIR?}"
 TZ = "@{TZ?}"
 
 [[mounts]]

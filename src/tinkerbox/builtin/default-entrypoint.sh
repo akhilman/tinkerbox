@@ -2,10 +2,12 @@
 
 [ -n "$CONTAINER_DEBUG" ] && set -x
 
-# This script will be executed as the root user.
 if [ $(id -u) -ne 0 ]; then
-  echo Init script muts be run by root.
-  exit 1
+	if [ -n "$XDG_RUNTIME_DIR" ]; then
+		sudo chown $(id -u):$(id -g) $XDG_RUNTIME_DIR
+	fi
+	exec sudo --preserve-env=CONTAINER_DEBUG $0
+	exit $?
 fi
 
 echo Starting container
