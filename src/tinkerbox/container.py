@@ -86,7 +86,7 @@ def create(profile: ContainerProfile) -> str:
     args.append(f"--label={APP_ID}.manager=true")
     args.append(f"--label={APP_ID}.profile={profile_json}")
 
-    container_id = run_podman_capture("run", "-d", *args, image)
+    container_id = run_podman_capture("container", "run", "-d", *args, image)
     container_id = container_id.strip()
 
     if not container_id:
