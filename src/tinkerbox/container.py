@@ -89,6 +89,9 @@ def create(profile: ContainerProfile) -> str:
     container_id = run_podman_capture("run", "-d", *args, image)
     container_id = container_id.strip()
 
+    if not container_id:
+        raise TinkerboxError("Podman have not returned container id")
+
     try:
         for cp in profile.copy:
             source = cp.source.expanduser()

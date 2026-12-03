@@ -120,6 +120,9 @@ def build_image(profile: ImageProfile, keep_tmp=False) -> str:
         )
         image_id = output.rstrip().split("\n")[-1]
 
+        if not image_id:
+            raise TinkerboxError("Tinkerbox have not returned image id")
+
         if profile.name:
             run_podman("image", "tag", image_id, profile.name)
 
