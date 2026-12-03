@@ -303,6 +303,7 @@ def extract_profile(image: str) -> ImageProfile:
 def extract_user(image: str) -> str:
     try:
         user = run_podman_capture(
+            "image",
             "inspect",
             "--format={{.Config.User}}",
             image,
