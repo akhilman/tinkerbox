@@ -240,6 +240,7 @@ def create_container(args: argparse.Namespace):
         tinkerbox.container.enter(container_id)
     else:
         tinkerbox.container.stop(container_id)
+        sys.stdout.write(container_id + "\n")
 
 
 def add_enter_args(parser: argparse.ArgumentParser):
