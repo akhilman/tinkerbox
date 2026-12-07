@@ -260,8 +260,10 @@ def copy_file(path: Path, temp_dir: Path) -> Path:
 def is_exists(image: str) -> bool:
     try:
         run_podman_capture("image", "exists", image)
-    except CalledProcessError:
-        return False
+    except CalledProcessError as exc:
+        if exc.return_code == 1:
+            return False
+        raise
 
     return True
 

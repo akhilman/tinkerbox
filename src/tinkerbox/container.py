@@ -214,9 +214,11 @@ def remove(containers: str | list[str]):
 
 def is_exists(container: str) -> bool:
     try:
-        run_podman("container", "exists", container)
-    except CalledProcessError:
-        return False
+        run_podman_capture("container", "exists", container)
+    except CalledProcessError as exc:
+        if exc.return_code == 1:
+            return False
+        raise
 
     return True
 
